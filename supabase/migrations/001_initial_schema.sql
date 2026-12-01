@@ -354,8 +354,9 @@ CREATE TRIGGER on_auth_user_created
 
 REVOKE EXECUTE ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
 
-GRANT USAGE ON SCHEMA public TO authenticated, anon;
+GRANT USAGE ON SCHEMA public TO authenticated, anon, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.campaigns, public.schedules, public.leads, public.lead_sources, public.website_audits, public.agent_runs, public.agent_run_events, public.integrations, public.sheet_sync_records, public.lead_notes TO authenticated;
+GRANT ALL PRIVILEGES ON public.users, public.campaigns, public.schedules, public.leads, public.lead_sources, public.website_audits, public.agent_runs, public.agent_run_events, public.integrations, public.sheet_sync_records, public.lead_notes TO service_role;
 
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)

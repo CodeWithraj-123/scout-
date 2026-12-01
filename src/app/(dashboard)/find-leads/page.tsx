@@ -42,6 +42,7 @@ export default function FindLeadsPage() {
   const [area, setArea] = useState('');
   const [leadCount, setLeadCount] = useState(5);
   const [websitePref, setWebsitePref] = useState<WebsiteStatus | 'any'>('any');
+  const [sourceMode, setSourceMode] = useState<'osm_overpass' | 'web_search' | 'both'>('osm_overpass');
   const [minScore, setMinScore] = useState(55);
   const [maxAttempts, setMaxAttempts] = useState(5);
   const [maxBudget, setMaxBudget] = useState(40);
@@ -90,6 +91,10 @@ export default function FindLeadsPage() {
             minLeadScore: minScore,
             maxSearchAttempts: maxAttempts,
             maxApiBudget: maxBudget,
+            preferredSources:
+              sourceMode === 'both'
+                ? ['osm_overpass', 'web_search']
+                : [sourceMode],
           };
 
       const res = await fetch('/api/agent/run', {
@@ -264,6 +269,30 @@ export default function FindLeadsPage() {
                       <option value="Social Media Only">Social Media Only</option>
                       <option value="Website Needs Review">Website Needs Review</option>
                       <option value="Website Unreachable">Website Unreachable</option>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[var(--scout-muted)]">
+                      Discovery Source
+                    </label>
+                    <Select
+                      value={sourceMode}
+                      onChange={(e) =>
+                        setSourceMode(
+                          e.target.value as 'osm_overpass' | 'web_search' | 'both'
+                        )
+                      }
+                    >
+                      <option value="osm_overpass">
+                        OpenStreetMap (Unlimited ₹0)
+                      </option>
+                      <option value="web_search">
+                        Google Maps via Serper (Needs SERPER_API_KEY)
+                      </option>
+                      <option value="both">
+                        Both (OpenStreetMap + Serper)
+                      </option>
                     </Select>
                   </div>
 

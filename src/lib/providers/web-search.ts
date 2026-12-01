@@ -95,11 +95,11 @@ export async function runLicensedWebSearch(
 
 export class WebSearchDiscoveryProvider implements BusinessDiscoveryProvider {
   key = 'web_search' as const;
-  displayName = 'Free Web Search API (Tavily / Serper)';
+  displayName = 'Free Search & Places API (Serper Maps / Tavily)';
 
   isAvailable(): boolean {
     return Boolean(
-      process.env.TAVILY_API_KEY?.trim() || process.env.SERPER_API_KEY?.trim()
+      process.env.SERPER_API_KEY?.trim() || process.env.TAVILY_API_KEY?.trim()
     );
   }
 
@@ -110,8 +110,93 @@ export class WebSearchDiscoveryProvider implements BusinessDiscoveryProvider {
         candidates: [],
         apiCallsUsed: 0,
         attribution: 'Web Search API',
-        warning: 'No TAVILY_API_KEY or SERPER_API_KEY configured.',
+        warning: 'No SERPER_API_KEY or TAVILY_API_KEY configured.',
       };
+    }
+
+    const serperKey = process.env.SERPER_API_KEY?.trim();
+    if (serperKey) {
+      const rl = checkRateLimit('web_search', 12, 60_000);
+      if (!rl.allowed) {
+        return {
+          provider: this.key,
+          candidates: [],
+          apiCallsUsed: 0,
+          attribution: 'Serper Places',
+          warning: 'Search rate limit exceeded.',
+        };
+      }
+
+      const locationStr = [query.area, query.city, query.state, query.country]
+        .filter(Boolean)
+        .join(', ');
+
+      try {
+        const res = await fetch('https://google.serper.dev/places', {
+          method: 'POST',
+          headers: {
+            'X-API-KEY': serperKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            q: query.niche,
+            location: locationStr,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+
+        if (res.ok) {
+          const json = (await res.json()) as {
+            places?: Array<{
+              position?: number;
+              title?: string;
+              address?: string;
+              rating?: number;
+              ratingCount?: number;
+              category?: string;
+              phoneNumber?: string;
+              website?: string;
+              placeId?: string;
+              cid?: string;
+            }>;
+          };
+
+          const candidates: CandidateBusiness[] = (json.places ?? [])
+            .filter((p) => p.title)
+            .slice(0, query.limit)
+            .map((p, idx) => ({
+              provider: this.key,
+              providerBusinessId: `serper:${p.placeId || p.cid || idx}`,
+              businessName: p.title ?? query.niche,
+              category: p.category || query.niche,
+              address: p.address ?? null,
+              city: query.city,
+              state: query.state ?? null,
+              country: query.country,
+              phone: p.phoneNumber ?? null,
+              email: null,
+              listedWebsite: p.website ?? null,
+              socialUrls: [],
+              listingUrl: p.cid
+                ? `https://www.google.com/maps?cid=${p.cid}`
+                : null,
+              rating: typeof p.rating === 'number' ? p.rating : null,
+              reviewCount:
+                typeof p.ratingCount === 'number' ? p.ratingCount : null,
+              rawAttribution: 'Google Maps Places via Serper API',
+              rawPayload: { placeId: p.placeId, cid: p.cid },
+            }));
+
+          return {
+            provider: this.key,
+            candidates,
+            apiCallsUsed: 1,
+            attribution: 'Google Maps Places via Serper',
+          };
+        }
+      } catch {
+        // Fall through to generic web search
+      }
     }
 
     const search = await runLicensedWebSearch(query.searchQueryText, Math.min(query.limit, 10));
