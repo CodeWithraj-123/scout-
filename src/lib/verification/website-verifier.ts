@@ -436,18 +436,43 @@ export async function verifyBusinessWebsite(
 
     for (const item of search.results) {
       const kind = classifyUrlKind(item.link);
+      const itemTitleLower = item.title.toLowerCase();
+      const itemLinkLower = item.link.toLowerCase();
+      const itemDomain = extractDomain(item.link) ?? '';
+
+      // Avoid attributing government/institutional .gov / .nic / .edu / .org portals to local shops
+      if (/\.(gov|nic|edu)(\.|$)/i.test(itemDomain)) {
+        continue;
+      }
+
+      const compactBiz = normBiz.replace(/\s+/g, '');
+      const domainMatchesBiz =
+        compactBiz.length >= 4 &&
+        (itemDomain.replace(/[^a-z0-9]/g, '').includes(compactBiz) ||
+          bizWords.filter((w) => w.length >= 4 && itemDomain.includes(w)).length >= 1);
+      const exactTitleMatch =
+        normBiz.length >= 4 && itemTitleLower.includes(normBiz);
+      const allWordsInTitle =
+        bizWords.length > 0 && bizWords.every((w) => itemTitleLower.includes(w));
+
       if (kind === 'social') {
-        if (!socialUrls.includes(item.link)) socialUrls.push(item.link);
+        if (
+          (exactTitleMatch || allWordsInTitle || domainMatchesBiz || itemLinkLower.includes(compactBiz)) &&
+          !socialUrls.includes(item.link)
+        ) {
+          socialUrls.push(item.link);
+        }
         continue;
       }
       if (kind !== 'official') {
         continue;
       }
-      const textBlob = `${item.title} ${item.snippet} ${item.link}`.toLowerCase();
-      const nameMatchCount = bizWords.filter((w) => textBlob.includes(w)).length;
+
       const cityMatch =
-        !candidate.city || textBlob.includes(candidate.city.toLowerCase());
-      if (nameMatchCount >= Math.min(2, bizWords.length) && cityMatch) {
+        !candidate.city ||
+        `${item.title} ${item.snippet}`.toLowerCase().includes(candidate.city.toLowerCase());
+
+      if ((domainMatchesBiz || exactTitleMatch || allWordsInTitle) && (cityMatch || domainMatchesBiz)) {
         candidateWebsite = item.link;
         sourceUrls.push(item.link);
         break;

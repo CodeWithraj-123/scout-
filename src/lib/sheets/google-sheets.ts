@@ -243,7 +243,7 @@ export async function syncLeadsToGoogleSheet(params: {
         await client.spreadsheets.values.batchUpdate({
           spreadsheetId: params.spreadsheetId,
           requestBody: {
-            valueInputOption: 'USER_ENTERED',
+            valueInputOption: 'RAW',
             data: updates,
           },
         });
@@ -253,7 +253,7 @@ export async function syncLeadsToGoogleSheet(params: {
         await client.spreadsheets.values.append({
           spreadsheetId: params.spreadsheetId,
           range: `'${params.worksheetName}'!A:V`,
-          valueInputOption: 'USER_ENTERED',
+          valueInputOption: 'RAW',
           insertDataOption: 'INSERT_ROWS',
           requestBody: {
             values: appends,

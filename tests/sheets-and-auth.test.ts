@@ -116,7 +116,13 @@ describe('Google Sheets Synchronization & Data Ownership', () => {
     expect(result.ok).toBe(true);
     expect(result.syncedLeadIds).toEqual(['lead-uuid-123']);
     expect(result.rowMap['lead-uuid-123']).toBe(2);
-    expect(batchUpdateMock).toHaveBeenCalledTimes(1);
+    expect(batchUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestBody: expect.objectContaining({
+          valueInputOption: 'RAW',
+        }),
+      })
+    );
     expect(appendMock).not.toHaveBeenCalled();
   });
 
