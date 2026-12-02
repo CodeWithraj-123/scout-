@@ -210,31 +210,69 @@ export class WebSearchDiscoveryProvider implements BusinessDiscoveryProvider {
       };
     }
 
-    const candidates: CandidateBusiness[] = search.results.map((item, idx) => ({
-      provider: this.key,
-      providerBusinessId: `${search.provider}:${Buffer.from(item.link).toString('base64url').slice(0, 24)}:${idx}`,
-      businessName: item.title.split(/[|\-–]/)[0]?.trim() || item.title,
-      category: query.niche,
-      address: null,
-      city: query.city,
-      state: query.state ?? null,
-      country: query.country,
-      phone: null,
-      email: null,
-      listedWebsite: item.link,
-      socialUrls: [],
-      listingUrl: item.link,
-      rating: null,
-      reviewCount: null,
-      rawAttribution: `Discovered via ${search.provider} search API`,
-      rawPayload: { title: item.title, snippet: item.snippet },
-    }));
+    const candidates: CandidateBusiness[] = search.results
+      .filter((item) => {
+        const lowerTitle = item.title.toLowerCase();
+        const isListicle =
+          /\b(top\s*\d+|\d+\s+coolest|\d+\s+best|best\s+top|businesses\s+in|stores\s+in|directory|list\s+of|near\s+me)\b/i.test(
+            lowerTitle
+          );
+        if (isListicle) return false;
+        try {
+          const host = new URL(item.link).hostname.toLowerCase().replace(/^www\./, '');
+          const blockedHosts = [
+            'wanderlog.com',
+            'vymaps.net',
+            'cybo.com',
+            'yappe.in',
+            'bdir.in',
+            'justdial.com',
+            'sulekha.com',
+            'indiamart.com',
+            'magicpin.in',
+            'lbb.in',
+            'tripadvisor.',
+            'yelp.com',
+            'threebestrated.',
+            'reddit.com',
+            'quora.com',
+            'wikipedia.org',
+          ];
+          if (blockedHosts.some((b) => host.includes(b))) return false;
+        } catch {
+          return false;
+        }
+        return true;
+      })
+      .map((item, idx) => ({
+        provider: this.key,
+        providerBusinessId: `${search.provider}:${Buffer.from(item.link).toString('base64url').slice(0, 24)}:${idx}`,
+        businessName: item.title.split(/[|\-–]/)[0]?.trim() || item.title,
+        category: query.niche,
+        address: null,
+        city: query.city,
+        state: query.state ?? null,
+        country: query.country,
+        phone: null,
+        email: null,
+        listedWebsite: item.link,
+        socialUrls: [],
+        listingUrl: item.link,
+        rating: null,
+        reviewCount: null,
+        rawAttribution: `Discovered via ${search.provider} search API`,
+        rawPayload: { title: item.title, snippet: item.snippet },
+      }));
 
     return {
       provider: this.key,
       candidates,
       apiCallsUsed: 1,
       attribution: `Search API (${search.provider})`,
+      warning:
+        candidates.length === 0
+          ? 'Tavily search returned only directory/listicle pages. Use OpenStreetMap or Serper Google Maps Places for individual businesses.'
+          : undefined,
     };
   }
 }

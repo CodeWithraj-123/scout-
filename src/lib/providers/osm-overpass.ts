@@ -74,6 +74,20 @@ const NICHE_TAG_MAP: Array<{ keywords: string[]; tags: OsmTagFilter[] }> = [
       { key: 'office', value: 'accountant' },
     ],
   },
+  {
+    keywords: ['cloth', 'fashion', 'boutique', 'apparel', 'garment', 'textile', 'saree'],
+    tags: [
+      { key: 'shop', value: 'clothes' },
+      { key: 'shop', value: 'boutique' },
+    ],
+  },
+  {
+    keywords: ['perfume', 'fragrance', 'attar', 'cosmetic', 'skincare'],
+    tags: [
+      { key: 'shop', value: 'perfumery' },
+      { key: 'shop', value: 'cosmetics' },
+    ],
+  },
 ];
 
 export function resolveOsmTags(niche: string, categories: string[]): OsmTagFilter[] {
@@ -104,6 +118,9 @@ function singularizeTerm(term: string): string {
     .replace(/\bbakeries\b/gi, 'bakery')
     .replace(/\bschools\b/gi, 'school')
     .replace(/\bhotels\b/gi, 'hotel')
+    .replace(/\bstores\b/gi, 'store')
+    .replace(/\bshops\b/gi, 'shop')
+    .replace(/\bbrands\b/gi, 'brand')
     .trim();
 }
 

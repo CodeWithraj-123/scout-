@@ -87,7 +87,7 @@ export async function POST(request: Request) {
             maxApiBudget: parsed.maxApiBudget ?? 40,
             preferredSources: parsed.preferredSources ?? ['osm_overpass'],
           },
-      timeoutMs: 50_000,
+      timeoutMs: 25_000,
     });
 
     const { eventsByRun } = await repo.listRunsWithEvents(10);

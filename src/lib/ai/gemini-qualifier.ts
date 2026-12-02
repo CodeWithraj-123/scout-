@@ -162,6 +162,8 @@ export function heuristicQualification(params: {
   };
 }
 
+const modelCooldownUntil = new Map<string, number>();
+
 export async function qualifyLeadWithGemini(params: {
   candidate: CandidateBusiness;
   niche: string;
@@ -177,9 +179,9 @@ export async function qualifyLeadWithGemini(params: {
   aiNote?: string;
 }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const primaryModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+  const primaryModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   const candidateModels = Array.from(
-    new Set([primaryModel, 'gemini-3.7-flash', 'gemini-3.5-flash-lite'])
+    new Set([primaryModel, 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash'])
   );
 
   if (params.isDemo || !apiKey) {
@@ -251,6 +253,9 @@ export async function qualifyLeadWithGemini(params: {
   let lastErrorMsg = 'Unknown API error';
 
   for (const model of candidateModels) {
+    const cooldown = modelCooldownUntil.get(model) ?? 0;
+    if (Date.now() < cooldown) continue;
+
     try {
       const response = await ai.models.generateContent({
         model,
@@ -258,6 +263,7 @@ export async function qualifyLeadWithGemini(params: {
         config: {
           responseMimeType: 'application/json',
           temperature: 0.2,
+          httpOptions: { timeout: 6000 },
         },
       });
 
@@ -272,6 +278,7 @@ export async function qualifyLeadWithGemini(params: {
       };
     } catch (err) {
       lastErrorMsg = err instanceof Error ? err.message : 'Unknown API error';
+      modelCooldownUntil.set(model, Date.now() + 5 * 60 * 1000);
     }
   }
 

@@ -559,6 +559,14 @@ export async function executeScoutAgentRun(input: RunAgentInput): Promise<RunAge
           { leadId: saved.id, score: saved.lead_score }
         );
 
+        await repo.updateRun(run.id, {
+          leads_discovered: leadsDiscovered,
+          qualified_leads: qualifiedLeadsCount,
+          duplicate_leads: duplicateLeadsCount,
+          failed_verifications: failedVerifications,
+          api_calls_used: apiCallsUsed,
+        });
+
         input.onProgress?.({
           step: 'save',
           message: `Saved ${saved.business_name}`,

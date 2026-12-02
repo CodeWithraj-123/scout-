@@ -24,9 +24,12 @@ const DIRECTORY_DOMAINS = [
   'swiggy.com',
   'yelp.com',
   'tripadvisor.com',
+  'tripadvisor.in',
   'yellowpages.com',
   'sulekha.com',
   'indiamart.com',
+  'tradeindia.com',
+  'exportersindia.com',
   'urbancompany.com',
   'fresha.com',
   'booksy.com',
@@ -35,6 +38,28 @@ const DIRECTORY_DOMAINS = [
   'maps.google.com',
   'bing.com',
   'wikipedia.org',
+  'wanderlog.com',
+  'vymaps.net',
+  'cybo.com',
+  'yappe.in',
+  'bdir.in',
+  'magicpin.in',
+  'lbb.in',
+  'nearbuy.com',
+  'asklaila.com',
+  'threebestrated.in',
+  'threebestrated.com',
+  'foursquare.com',
+  'reddit.com',
+  'quora.com',
+  'pinterest.com',
+  'pinterest.in',
+  'trustpilot.com',
+  'ambitionbox.com',
+  'glassdoor.com',
+  'clutch.co',
+  'goodfirms.co',
+  'whatsapp.com',
 ];
 
 export function classifyUrlKind(url: string): 'official' | 'social' | 'directory' | 'invalid' {
@@ -208,10 +233,10 @@ export async function auditWebsiteUrl(rawUrl: string): Promise<AuditOutput> {
     const { response, finalUrl } = await safePublicFetch(check.url.toString(), {
       method: 'GET',
       headers: {
-        'User-Agent': 'SCOUT-SiteVerifier/1.0 (+https://github.com/scout-agent)',
+        'User-Agent': 'SCOUT-SiteVerifier/1.0 (+https://scout-lead-agent.vercel.app)',
         Accept: 'text/html,application/xhtml+xml',
       },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(4500),
     });
     const responseTimeMs = Date.now() - startedAt;
     const httpsAvailable = finalUrl.startsWith('https://');
