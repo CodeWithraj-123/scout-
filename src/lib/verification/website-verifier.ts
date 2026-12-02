@@ -15,6 +15,11 @@ const SOCIAL_DOMAINS = [
   'tiktok.com',
   'wa.me',
   'linktr.ee',
+  'openinapp.co',
+  'bio.link',
+  'beacons.ai',
+  'taplink.cc',
+  'bit.ly',
 ];
 
 const DIRECTORY_DOMAINS = [

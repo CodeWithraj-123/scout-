@@ -42,7 +42,7 @@ export default function FindLeadsPage() {
   const [area, setArea] = useState('');
   const [leadCount, setLeadCount] = useState(5);
   const [websitePref, setWebsitePref] = useState<WebsiteStatus | 'any'>('any');
-  const [sourceMode, setSourceMode] = useState<'osm_overpass' | 'web_search' | 'both'>('osm_overpass');
+  const [sourceMode, setSourceMode] = useState<'osm_overpass' | 'web_search' | 'both'>('web_search');
   const [minScore, setMinScore] = useState(55);
   const [maxAttempts, setMaxAttempts] = useState(5);
   const [maxBudget, setMaxBudget] = useState(40);
@@ -284,14 +284,14 @@ export default function FindLeadsPage() {
                         )
                       }
                     >
+                      <option value="web_search">
+                        Google Maps via Serper (2,500 Free)
+                      </option>
                       <option value="osm_overpass">
                         OpenStreetMap (Unlimited ₹0)
                       </option>
-                      <option value="web_search">
-                        Google Maps via Serper (Needs SERPER_API_KEY)
-                      </option>
                       <option value="both">
-                        Both (OpenStreetMap + Serper)
+                        Both (Google Maps + OpenStreetMap)
                       </option>
                     </Select>
                   </div>

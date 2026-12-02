@@ -90,7 +90,10 @@ export default function CreateCampaignPage() {
     'redesign',
     'social_only',
   ]);
-  const [sources, setSources] = useState<DiscoveryProviderKey[]>(['osm_overpass']);
+  const [sources, setSources] = useState<DiscoveryProviderKey[]>([
+    'web_search',
+    'osm_overpass',
+  ]);
   const [executionTime, setExecutionTime] = useState('08:00');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [maxAttempts, setMaxAttempts] = useState(8);

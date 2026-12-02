@@ -127,46 +127,65 @@ export class WebSearchDiscoveryProvider implements BusinessDiscoveryProvider {
         };
       }
 
-      const locationStr = [query.area, query.city, query.state, query.country]
-        .filter(Boolean)
-        .join(', ');
+      const cityCountry = [query.city, query.country].filter(Boolean).join(', ');
+      const payloadBody =
+        query.attempt === 1
+          ? { q: query.searchQueryText, page: query.attempt }
+          : { q: query.niche, location: cityCountry, page: query.attempt };
 
       try {
-        const res = await fetch('https://google.serper.dev/places', {
+        let res = await fetch('https://google.serper.dev/places', {
           method: 'POST',
           headers: {
             'X-API-KEY': serperKey,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            q: query.niche,
-            location: locationStr,
-          }),
+          body: JSON.stringify(payloadBody),
           signal: AbortSignal.timeout(10000),
         });
 
-        if (res.ok) {
-          const json = (await res.json()) as {
-            places?: Array<{
-              position?: number;
-              title?: string;
-              address?: string;
-              rating?: number;
-              ratingCount?: number;
-              category?: string;
-              phoneNumber?: string;
-              website?: string;
-              placeId?: string;
-              cid?: string;
-            }>;
-          };
+        let json = res.ok
+          ? ((await res.json()) as {
+              places?: Array<{
+                position?: number;
+                title?: string;
+                address?: string;
+                rating?: number;
+                ratingCount?: number;
+                category?: string;
+                phoneNumber?: string;
+                website?: string;
+                placeId?: string;
+                cid?: string;
+              }>;
+            })
+          : { places: [] };
 
+        if ((!json.places || json.places.length === 0) && cityCountry) {
+          res = await fetch('https://google.serper.dev/places', {
+            method: 'POST',
+            headers: {
+              'X-API-KEY': serperKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              q: `${query.niche} ${cityCountry}`,
+              page: query.attempt,
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (res.ok) {
+            json = await res.json();
+          }
+        }
+
+        if (res.ok) {
           const candidates: CandidateBusiness[] = (json.places ?? [])
             .filter((p) => p.title)
             .slice(0, query.limit)
             .map((p, idx) => ({
               provider: this.key,
-              providerBusinessId: `serper:${p.placeId || p.cid || idx}`,
+              providerBusinessId: `serper:${p.placeId || p.cid || `${query.attempt}-${idx}`}`,
               businessName: p.title ?? query.niche,
               category: p.category || query.niche,
               address: p.address ?? null,
